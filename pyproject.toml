@@ -6,14 +6,45 @@ readme = "README.md"
 authors = [
     { name = "Bail", email = "2915289604@qq.com" }
 ]
-requires-python = ">=3.15"
+requires-python = ">=3.14"
 dependencies = [
     "httpx2[ws]>=2.16.0",
+    "platformdirs>=4.0",
 ]
 
 [project.scripts]
-met-share = "met_share:main"
+met-share = "met_share.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "live: 需要真实网络与真实站点，默认跳过（MET_SHARE_LIVE=1 才跑）",
+]
+addopts = "-m 'not live'"
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+# Kept out of lint/format for two independent reasons:
+#   - docs/examples/ holds the throwaway Chinese-language protocol-probing
+#     scripts written during research. RUF001/2/3 would flag every full-width
+#     punctuation mark, and none of it ships.
+#   - the Markdown pages embed illustrative snippets whose alignment carries
+#     meaning (aligned trailing comments, deliberate blank-line placement).
+#     ruff formats fenced Python blocks inside .md, which would rewrite
+#     documentation prose as if it were source.
+extend-exclude = ["docs/examples", "*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
+
