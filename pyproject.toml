@@ -1,6 +1,6 @@
 [project]
 name = "met-share"
-version = "0.1.0"
+version = "1.0"
 description = "Add your description here"
 readme = "README.md"
 authors = [
@@ -47,4 +47,12 @@ extend-exclude = ["docs/examples", "*.md"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
 ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# The CLI's user-facing strings are Chinese, so full-width punctuation is
+# deliberate prose rather than a lookalike character. Same reasoning as the
+# docs/examples exclusion above; RUF003 would also fire on the comment text.
+"src/met_share/cli.py" = ["RUF001", "RUF002", "RUF003"]
+# The CLI tests assert on the Chinese output those strings produce.
+"tests/test_cli.py" = ["RUF001", "RUF002", "RUF003"]
 

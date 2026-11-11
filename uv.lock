@@ -96,7 +96,7 @@ wheels = [
 
 [[package]]
 name = "met-share"
-version = "0.1.0"
+version = "1.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx2", extra = ["ws"] },

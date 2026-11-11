@@ -3,7 +3,7 @@
 > 便于后续会话直接读取进度。接口细节见 [sdk-interface.md](sdk-interface.md)，
 > 协议事实见 [clipbox-upload-research.md](clipbox-upload-research.md)。
 
-**当前状态：M1–M4 已完成并通过验证。下一步是 M5（房间 REST）。**
+**当前状态：M1–M4、M7 已完成并通过验证。下一步是 M5（房间 REST）。**
 
 ## 总览
 
@@ -15,7 +15,7 @@
 | M4 | 模块级同步门面（后台 loop + 线程安全） | ✅ 完成 | `tests/test_sync_facade.py`（10 项） |
 | M5 | 房间 REST（创建/加入/改名/改密/历史/删除/文件下载） | ⬜ 未开始 | 待补 |
 | M6 | 房间 WebSocket | ⬜ 未开始 | 待补 |
-| M7 | CLI（`met-share send/pick/info`） | ⬜ 未开始 | 待补 |
+| M7 | CLI（选项式，无子命令） | ✅ 完成 | `tests/test_cli.py`（62 项）+ `tests/test_history.py`（14 项） |
 
 ## M1 — 上传 ✅
 
@@ -103,16 +103,39 @@
 - [ ] 断线补齐用 `GET /messages?after=<lastID>`
 - [ ] 房间无在线连接后立即销毁（消息一并删；文件保留 1 天）
 
-## M7 — CLI ⬜
+## M7 — CLI ✅
 
-`src/met_share/cli.py` 当前是占位，`main()` 打印提示并返回 2。`pyproject.toml` 的 entry point 已指向 `met_share.cli:main`。
+`src/met_share/cli.py` 与 `_history.py`；用法见 [cli.md](cli.md)。`pyproject.toml` 的
+entry point 指向 `met_share.cli:main`。
 
-- [ ] `met-share send <path> [--count N] [--expire S]` → 打印取件码
-- [ ] `met-share text <content> [--link]`
-- [ ] `met-share pick <code> [-o PATH]` → 自动按类型处理（info 探类型）
-- [ ] `met-share info <code>`
-- [ ] `--base-url` 选项（默认官方实例）
-- [ ] 入口处 `asyncio.run()`
+**实际形态是选项式，不是子命令**：模式由参数推断（路径 → 文件；无路径 → 文本；
+`-r` → 接收；`-i` → 信息；`--history` → 历史），因为
+`echo x | met-share` 和 `met-share f.pdf` 都不该多打一个动词。
+
+- [x] 文件模式：`met-share <path> [-c N] [-e VAL]` → 默认输出取件码
+- [x] 文本模式：无路径时读 stdin；`-l/--link` 创建链接类型
+- [x] 输出项 `--code/--url/--curl/--wget`：**一项都不给等价于 `--code`**；
+      显式给出则只输出给出的项，顺序固定，一行一项，全部走 stdout
+- [x] `-e` 支持 `30`（秒）与 `1s/2m/3h/4d`；`-c`/`-e` 按服务端域本地预检
+- [x] 接收 `-r CODE [-o PATH | -O]`：文件无落地项时写二进制 stdout；
+      `-o` 走 `.part` + `os.replace` 原子落地
+- [x] `-i CODE` 元信息（中文标签、本地时区、不扣次）
+- [x] `--history`：`platformdirs.user_data_dir("met-share")/history.jsonl`，
+      收发都记，`XDG_DATA_HOME` 可重定向，显示新的在上、最近 200 条
+- [x] `--base-url`；CLI 直接构造 `MetShare`，不走 `_sync` 门面（门面硬绑默认站点）
+- [x] 模式冲突 / 越界选项 → 退出码 2（硬错误，不静默忽略）
+- [x] 全部帮助与错误文案中文化（含 argparse 的 `usage:` 与分组标题）
+- [x] `--qr` **不做**：用户手动把 `--url` 的输出管道给 `qr` 命令即可
+
+**实测确认（官方实例）**：发送 → `-i` → `-r` 往返；扣次 2/2→1/2 只由 `-r` 触发；
+含空格与单引号的文件名生成的 `--curl` 命令可原样执行并取回原文件；文本码的
+`curl -fL <pickup_url>` 经 302 拿到内容；`-O` 撞已有文件退出码 1。
+
+**已知取舍**：
+- `--curl/--wget` 在文本模式指向 `pickup_url`（302）。链接类型的 302 目标是第三方站点，
+  拿到的是网页而非链接文本。
+- 文件取到终端会喷二进制（`-r` 不带 `-o`/`-O`），文档已显式警告，不做 tty 探测拦截。
+- 历史文件不做 rotate。
 
 ## 维护性待办
 
@@ -123,11 +146,13 @@
 ## 命令速查
 
 ```bash
-uv run pytest                      # 132 项单元测试（live 自动跳过）
+uv run pytest                      # 212 项单元测试（live 自动跳过）
 uv run pytest -m live -v           # live 测试（需 MET_SHARE_LIVE=1，会消耗站点资源）
 MET_SHARE_LIVE=1 uv run pytest -m live -v
 uv run ruff check src/ tests/      # lint
 uv run ruff format src/ tests/     # format
 uv run python docs/examples/minimal_upload.py   # 协议验证脚本
 uv run python docs/examples/verify_rooms.py
+uv run pytest tests/test_cli.py -v  # 单独跑 CLI 用例
+ty check src/ tests/               # 类型检查（需 VIRTUAL_ENV 指向本仓库 .venv）
 ```

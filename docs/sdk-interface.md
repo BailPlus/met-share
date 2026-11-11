@@ -433,7 +433,8 @@ src/met_share/
 ├── _client.py       # MetShare，唯一的编排实现
 ├── _stream.py       # DownloadStream + 进度发射
 ├── _sync.py         # 模块级同步门面 + 后台 loop 线程
-└── cli.py           # M4 占位
+├── _history.py      # CLI 的本地取件历史（服务端没有该接口）
+└── cli.py           # 命令行（选项式，无子命令；见 cli.md）
 ```
 
 **同步/异步的复用边界**：`_errors` / `_models` / `_protocol` / `_source` / `_retry` 零 I/O，完全共用；编排循环只有一份（`_client.py`），`_sync.py` 只负责提交协程，没有第二轮 I/O 逻辑。
