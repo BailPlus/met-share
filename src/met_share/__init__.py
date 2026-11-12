@@ -20,6 +20,9 @@ which before deciding how to pick it up — it never consumes an access::
 
 from __future__ import annotations
 
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _dist_version
+
 from ._client import DEFAULT_BASE, MetShare
 from ._errors import (
     Forbidden,
@@ -67,7 +70,26 @@ from ._sync import (
     stream,
 )
 
-__version__ = "0.1.0"
+
+def _version_string() -> str:
+    """The installed distribution's version — the wheel is the single source.
+
+    ``pyproject.toml`` is the only place the version is written; duplicating it
+    here is how the two drift apart (this module used to claim 0.1.0 while the
+    wheel said 1.0). ``importlib.metadata`` reads what the installer recorded.
+
+    A checkout that is importable but not installed has no such record. That is
+    a broken install rather than a version, so the fallback says so instead of
+    inventing a number; it must not raise, because importing the package to ask
+    for its version is exactly what a diagnostics run does.
+    """
+    try:
+        return _dist_version("met-share")
+    except PackageNotFoundError:
+        return "0.0.0+unknown"
+
+
+__version__ = _version_string()
 
 __all__ = [
     "DEFAULT_BASE",

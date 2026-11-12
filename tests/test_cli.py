@@ -436,6 +436,22 @@ def test_version_flag_exits_zero(capsys) -> None:
     assert "met-share" in capsys.readouterr().out
 
 
+def test_version_flag_reports_the_installed_distribution(capsys) -> None:
+    """``--version`` must match the wheel, not a second hand-written constant.
+
+    The package used to hard-code 0.1.0 while ``pyproject.toml`` said 1.0, so
+    the flag disagreed with the metadata every installer reads.
+    """
+    from importlib.metadata import version
+
+    from met_share import __version__
+
+    assert __version__ == version("met-share")
+    with pytest.raises(SystemExit):
+        cli.main(["--version"])
+    assert capsys.readouterr().out.strip() == f"met-share {__version__}"
+
+
 def test_help_is_chinese(capsys) -> None:
     with pytest.raises(SystemExit) as excinfo:
         cli.main(["--help"])

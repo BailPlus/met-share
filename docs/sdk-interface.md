@@ -2,7 +2,7 @@
 
 > 目标站点协议事实见 [clipbox-upload-research.md](clipbox-upload-research.md)。
 > 本文只讲 **SDK 暴露什么、为什么这样暴露**。
-> 版本：v1（对应 `met_share.__version__ == "0.1.0"`）
+> 版本：v1（`met_share.__version__` 由 `pyproject.toml` 经 `importlib.metadata` 提供，不在此重复）
 
 ## 0. 快速开始
 
@@ -424,7 +424,7 @@ MET_SHARE_LIVE=1 MET_SHARE_BASE=https://box.mett.top:444 uv run pytest -m live -
 
 ```
 src/met_share/
-├── __init__.py      # 公开导出、__version__
+├── __init__.py      # 公开导出、__version__（读已安装的 dist 元数据）
 ├── _errors.py       # 异常层次 + status→exception 表
 ├── _models.py       # dataclass 全家
 ├── _protocol.py     # 纯函数：URL、请求体、响应解析（换校验库只需改这里）
