@@ -14,6 +14,10 @@ Design notes that are not obvious from the argument list:
 - **Output items default to ``--code``.** Any explicit item suppresses that
   default and prints in a fixed order, one line each, all on stdout, so
   ``met-share f.pdf --code | xargs`` stays useful.
+- **A terminal on stdin is hinted at, not refused.** Text mode reads until EOF
+  either way; when ``stdin`` is a tty one line on stderr says how to finish the
+  input, because a bare ``met-share`` otherwise looks like a hang. Anything
+  piped stays silent, so script output is unchanged.
 """
 
 from __future__ import annotations
@@ -360,7 +364,14 @@ def _wget_line(clip: FileClip | TextClip) -> str:
 
 def _read_stdin() -> str:
     if sys.stdin.isatty():
-        raise _UsageError("没有给文件路径，而标准输入是终端；请用管道输入文本，或给出文件路径")
+        # Interactive use is allowed: the read below blocks until EOF, which is
+        # only obvious to people who already know Ctrl-D. The hint goes to
+        # stderr before the first blocking read, so stdout stays byte-exact and
+        # a human sees why the command appears to hang.
+        sys.stderr.write(
+            "提示：标准输入是终端，直接输入内容，按 Ctrl-D 结束后发送（Ctrl-C 取消）。\n"
+        )
+        sys.stderr.flush()
     buffer = getattr(sys.stdin, "buffer", None)
     try:
         text = sys.stdin.read() if buffer is None else buffer.read().decode("utf-8")

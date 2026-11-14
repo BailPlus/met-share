@@ -60,6 +60,7 @@ live 测试也会在那里真实产生取件码并消耗资源。生产用途请
 **CLI**
 
 - 五种模式，选项式，无子命令
+- 文本模式直接读 stdin：管道照读，终端里敲也行（Ctrl-D 结束，先给一句 stderr 提示）
 - 在某个模式下无意义的选项是**硬错误**（退出码 2），不静默忽略
 - 输出项 `--code/--url/--curl/--wget`，一行一项全走 stdout，可接 `xargs` / `sed`
 - 中文帮助与错误文案；进度条只在 stderr 是终端时启用
@@ -182,6 +183,7 @@ met-share report.pdf --code --url | sed -n 2p     # 只取 URL
 met-share report.pdf                       # 传文件，只打印取件码
 met-share report.pdf -c 50 -e 2h           # 限 50 次、2 小时
 echo "构建号 20261111" | met-share         # 从 stdin 传文本
+met-share                                  # 终端里直接敲，Ctrl-D 结束（Ctrl-C 取消）
 echo "https://example.com/x" | met-share --link
 met-share -i 74219                         # 元信息，不扣次
 met-share -r 31508                         # 文本码：内容打到 stdout
@@ -220,7 +222,7 @@ met-share --history                        # 本地历史
 |---|---|
 | 0 | 成功（包含「历史为空」） |
 | 1 | 运行期失败：网络错误、服务端 4xx/5xx、目标文件已存在 |
-| 2 | 用法错误：模式冲突、选项越界、取件码非 5 位数字、`-o` 指向目录、stdin 是终端 |
+| 2 | 用法错误：模式冲突、选项越界、取件码非 5 位数字、`-o` 指向目录 |
 | 130 | Ctrl-C 中断 |
 
 ```

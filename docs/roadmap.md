@@ -114,6 +114,8 @@ entry point 指向 `met_share.cli:main`。
 
 - [x] 文件模式：`met-share <path> [-c N] [-e VAL]` → 默认输出取件码
 - [x] 文本模式：无路径时读 stdin；`-l/--link` 创建链接类型
+- [x] 文本模式接受 tty 输入：stdin 是终端时先往 stderr 提示「Ctrl-D 结束」再照常读到 EOF，
+      不再当用法错误（早期为了防误触发直接拒绝，交互体验太差）；管道场景不输出提示
 - [x] 输出项 `--code/--url/--curl/--wget`：**一项都不给等价于 `--code`**；
       显式给出则只输出给出的项，顺序固定，一行一项，全部走 stdout
 - [x] `-e` 支持 `30`（秒）与 `1s/2m/3h/4d`；`-c`/`-e` 按服务端域本地预检

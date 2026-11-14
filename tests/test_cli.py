@@ -69,9 +69,12 @@ def test_file_send_prints_only_the_code(server, tmp_path, capsys, monkeypatch) -
 
 def test_text_send_reads_stdin_and_prints_code(server, capsys, monkeypatch) -> None:
     assert run(server, stdin="hello\n", monkeypatch=monkeypatch) == 0
-    lines = out(capsys)
+    captured = capsys.readouterr()
+    lines = captured.out.splitlines()
     assert len(lines) == 1
     assert len(lines[0]) == 5
+    # Piped input must never trigger the tty hint.
+    assert captured.err == ""
 
 
 def test_text_send_strips_surrounding_whitespace(server, capsys, monkeypatch) -> None:
@@ -461,14 +464,30 @@ def test_help_is_chinese(capsys) -> None:
     assert "用法" in text or "模式由参数决定" in text
 
 
-def test_stdin_is_a_terminal_is_a_usage_error(server, capsys, monkeypatch) -> None:
+def test_stdin_is_a_terminal_warns_then_reads(server, capsys, monkeypatch) -> None:
+    """A tty on stdin is hinted at, not refused: the read still runs to EOF."""
+
+    class Tty(io.StringIO):
+        def isatty(self) -> bool:
+            return True
+
+    monkeypatch.setattr(sys, "stdin", Tty("typed at the terminal"))
+    assert cli.main(["--base-url", FAKE_BASE], transport=server.transport) == 0
+    captured = capsys.readouterr()
+    code = captured.out.strip()
+    assert server.clips[code].content == "typed at the terminal"
+    assert "Ctrl-D" in captured.err
+    assert "Ctrl-D" not in captured.out  # stdout stays byte-exact
+
+
+def test_stdin_is_a_terminal_and_empty_is_still_a_usage_error(server, capsys, monkeypatch) -> None:
     class Tty(io.StringIO):
         def isatty(self) -> bool:
             return True
 
     monkeypatch.setattr(sys, "stdin", Tty(""))
     assert cli.main(["--base-url", FAKE_BASE], transport=server.transport) == 2
-    assert "标准输入是终端" in err(capsys)
+    assert "标准输入为空" in err(capsys)
 
 
 # --- helpers ----------------------------------------------------------------
