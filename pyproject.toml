@@ -12,6 +12,7 @@ requires-python = ">=3.14"
 dependencies = [
     "httpx2[ws]>=2.16.0",
     "platformdirs>=4.0",
+    "shtab>=1.13.0",
 ]
 
 [project.scripts]
@@ -55,6 +56,9 @@ ignore = ["E501"]
 # deliberate prose rather than a lookalike character. Same reasoning as the
 # docs/examples exclusion above; RUF003 would also fire on the comment text.
 "src/met_share/cli.py" = ["RUF001", "RUF002", "RUF003"]
+# Same, for the one completion option registered from its own module.
+"src/met_share/_completion.py" = ["RUF001", "RUF002", "RUF003"]
 # The CLI tests assert on the Chinese output those strings produce.
 "tests/test_cli.py" = ["RUF001", "RUF002", "RUF003"]
+"tests/test_completion.py" = ["RUF001", "RUF002", "RUF003"]
 

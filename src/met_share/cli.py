@@ -18,6 +18,11 @@ Design notes that are not obvious from the argument list:
   either way; when ``stdin`` is a tty one line on stderr says how to finish the
   input, because a bare ``met-share`` otherwise looks like a hang. Anything
   piped stays silent, so script output is unchanged.
+- **Completion is generated from this parser at run time** (``--print-completion``,
+  see :mod:`met_share._completion`). Nothing is pre-baked into the wheel, so the
+  completion surface follows ``--help`` automatically. The flag prints and exits
+  inside ``parse_args``, before the mode is resolved: it is not a mode and never
+  collides with one.
 """
 
 from __future__ import annotations
@@ -33,7 +38,7 @@ from typing import BinaryIO, Never, TextIO
 
 import httpx2
 
-from . import __version__, _history
+from . import __version__, _completion, _history
 from . import _protocol as proto
 from ._client import DEFAULT_BASE, MetShare
 from ._errors import MetShareError
@@ -209,7 +214,9 @@ def _build_parser() -> _Parser:
         add_help=False,
     )
     parser.add_argument("-h", "--help", action="help", help="显示这条帮助信息并退出")
-    parser.add_argument("path", nargs="?", help="要上传的文件路径；给了就是文件模式")
+    _completion.add_file_completion(
+        parser.add_argument("path", nargs="?", help="要上传的文件路径；给了就是文件模式")
+    )
     parser.add_argument(
         "-l",
         "--link",
@@ -241,11 +248,13 @@ def _build_parser() -> _Parser:
         metavar="CODE",
         help="按取件码取回内容",
     )
-    parser.add_argument(
-        "-o",
-        "--output",
-        metavar="PATH",
-        help="取回内容写到该路径；不给则写到标准输出",
+    _completion.add_file_completion(
+        parser.add_argument(
+            "-o",
+            "--output",
+            metavar="PATH",
+            help="取回内容写到该路径；不给则写到标准输出",
+        )
     )
     parser.add_argument(
         "-O",
@@ -267,6 +276,7 @@ def _build_parser() -> _Parser:
         metavar="URL",
         help=f"站点地址，默认 {DEFAULT_BASE}",
     )
+    _completion.add_print_completion(parser)
     parser.add_argument(
         "--version",
         action="version",

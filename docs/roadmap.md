@@ -148,7 +148,7 @@ entry point 指向 `met_share.cli:main`。
 ## 命令速查
 
 ```bash
-uv run pytest                      # 212 项单元测试（live 自动跳过）
+uv run pytest                      # 230 项单元测试（live 自动跳过）
 uv run pytest -m live -v           # live 测试（需 MET_SHARE_LIVE=1，会消耗站点资源）
 MET_SHARE_LIVE=1 uv run pytest -m live -v
 uv run ruff check src/ tests/      # lint

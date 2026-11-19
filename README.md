@@ -111,30 +111,32 @@ uv run met-share --help
 $ met-share --help
 用法：met-share [-h] [-l] [-c N] [-e VAL] [--code] [--url] [--curl] [--wget]
              [-r CODE] [-o PATH] [-O] [-i CODE] [--history] [--base-url URL]
-             [--version]
+             [--print-completion {bash,zsh,tcsh,fish,powershell}] [--version]
              [path]
 
 在 ClipBox 站点间分享文件与文本，或按取件码取回内容。
 
 位置参数:
-  path                要上传的文件路径；给了就是文件模式
+  path                  要上传的文件路径；给了就是文件模式
 
 选项:
-  -h, --help          显示这条帮助信息并退出
-  -l, --link          文本模式下创建链接（内容必须是 http/https URL）
-  -c, --count N       可取件次数，0 到 2147483647；0 表示用服务端默认值
-  -e, --expire VAL    有效期，可写 30（秒）或 1s/2m/3h/4d
-  --code              输出取件码（无其他输出项时的默认）
-  --url               输出取件页 URL
-  --curl              输出可直接执行的 curl 命令
-  --wget              输出可直接执行的 wget 命令
-  -r, --receive CODE  按取件码取回内容
-  -o, --output PATH   取回内容写到该路径；不给则写到标准输出
-  -O, --remote-name   用服务器给出的文件名写到当前目录（仅文件类型的取件码）
-  -i, --info CODE     显示取件码的元信息（不扣次）
-  --history           列出本地记录的取件码
-  --base-url URL      站点地址，默认 https://box.mett.top:444
-  --version           显示版本号并退出
+  -h, --help            显示这条帮助信息并退出
+  -l, --link            文本模式下创建链接（内容必须是 http/https URL）
+  -c, --count N         可取件次数，0 到 2147483647；0 表示用服务端默认值
+  -e, --expire VAL      有效期，可写 30（秒）或 1s/2m/3h/4d
+  --code                输出取件码（无其他输出项时的默认）
+  --url                 输出取件页 URL
+  --curl                输出可直接执行的 curl 命令
+  --wget                输出可直接执行的 wget 命令
+  -r, --receive CODE    按取件码取回内容
+  -o, --output PATH     取回内容写到该路径；不给则写到标准输出
+  -O, --remote-name     用服务器给出的文件名写到当前目录（仅文件类型的取件码）
+  -i, --info CODE       显示取件码的元信息（不扣次）
+  --history             列出本地记录的取件码
+  --base-url URL        站点地址，默认 https://box.mett.top:444
+  --print-completion {bash,zsh,tcsh,fish,powershell}
+                        打印指定 shell 的补全脚本并退出
+  --version             显示版本号并退出
 
 模式由参数决定：给了路径是文件模式；没给路径是文本模式（从标准输入读）；-r/-i/--history 各自单独成模式。
 在某个模式下无效的选项会直接报错，而不是被忽略。
@@ -153,6 +155,7 @@ $ met-share --help
 | `-O, --remote-name` | 仅接收 | 与 `-o` 互斥；对文本/链接码是用法错误 |
 | `-i, --info CODE` | 信息 | 不扣次 |
 | `--base-url URL` | 全部 | 默认 `https://box.mett.top:444` |
+| `--print-completion SHELL` | 全部（解析阶段即退出） | 打印补全脚本，见[自动补全](#自动补全) |
 
 在某个模式下无意义的选项是**硬错误**（退出码 2），不是静默忽略 ——
 `met-share a.pdf --link` 直接报错，因为 `--link` 若被忽略，用户会以为传上去的是链接。
@@ -243,6 +246,29 @@ $ met-share --history
 ```
 
 新的在上，最多显示最近 200 条；`label` 是文件名，或把文本折叠成单行后截断到 40 字符。
+
+### 自动补全
+
+补全脚本由 `shtab` 从同一份参数定义**在运行时生成**，不预生成、不随包发布，
+所以它和 `--help` 永远不会各说一套。
+
+```bash
+# bash
+eval "$(met-share --print-completion bash)"
+# zsh（必须走 eval 或放进 fpath，见 docs/cli.md）
+eval "$(met-share --print-completion zsh)"
+# fish
+met-share --print-completion fish > ~/.config/fish/completions/met-share.fish
+```
+
+想要持久生效，把上面那行 `eval` 写进 `~/.bashrc` / `~/.zshrc`；
+各 shell 的安装位置见 [docs/cli.md](docs/cli.md#9-自动补全)。
+
+补齐的内容：全部选项名、`--print-completion` 的五个 shell 名、
+以及 `path` 与 `-o/--output` 的文件名。取件码不做补全 —— 那需要在每次 Tab 时
+拉起一个 Python 进程去读本地历史，代价明显大于收益。
+
+`--print-completion` 不接受空值，五个 shell 名之一必填。
 
 完整用法见 [docs/cli.md](docs/cli.md)。
 
@@ -478,10 +504,11 @@ met-share report.pdf --base-url https://your-host
 ## 开发
 
 ```bash
-uv run pytest                        # 213 项单元测试（live 默认跳过）
+uv run pytest                        # 230 项单元测试（live 默认跳过）
 uv run ruff check src/ tests/        # lint
 uv run ruff format src/ tests/       # format
 uv run pytest tests/test_cli.py -v   # 只跑 CLI
+ty check src/ tests/                 # 类型检查（需 VIRTUAL_ENV 指向本仓库 .venv）
 ```
 
 单元测试完全不联网：`tests/fake_clipbox.py` 基于 `httpx2.MockTransport` 实现了一个

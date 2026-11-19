@@ -62,6 +62,8 @@ met-share -i 74219
 | `--code/--url/--curl/--wget` | 文件、文本 |
 | `-o/--output`、`-O/--remote-name` | 仅接收（二者互斥） |
 
+`-h/--help`、`--version`、`--print-completion` 不参与模式推断：它们在 `parse_args` 里直接打印并退出，所以能和任何模式共存（哪怕那组参数本身是冲突的）。
+
 ## 3. 输出项
 
 ```
@@ -100,6 +102,7 @@ met-share report.pdf --code --url | sed -n 2p     # 只取 URL
 | `-o PATH` | 接收落地路径 |
 | `-O` | 用**服务器给出的**文件名落到当前目录 |
 | `--base-url` | 站点地址，默认 `https://box.mett.top:444` |
+| `--print-completion SHELL` | 打印补全脚本并退出，见 [9. 自动补全](#9-自动补全) |
 
 `-c`/`-e` 按服务端限制在本地先挡一遍（越界 → 退出码 2），不做其它本地校验：文本长度、URL 合法性、文件大小都交给服务端，避免两套规则漂移。
 
@@ -168,18 +171,85 @@ met-share：错误：NotFound: Not found
 
 不自动清理文件本身（每条约 100 字节，增长极慢）。
 
-## 9. 与 SDK 的关系
+## 9. 自动补全
+
+```bash
+met-share --print-completion bash|zsh|tcsh|fish|powershell
+```
+
+脚本由 [`shtab`](https://github.com/tqdm/shtab) 在运行时从同一份 argparse 定义生成，**不预生成、不进 wheel**。原因是预生成的脚本等于参数表的第二份拷贝，加一个选项就会失真，而没有任何测试会察觉；现在补全面和 `--help` 由同一个 `_build_parser()` 决定，结构上不可能漂移。
+
+`--print-completion` 在 `parse_args` 内部就打印并 `exit(0)`，早于模式推断——所以它不与任何模式冲突，`met-share -r 12345 a.pdf --print-completion bash` 也照样能出脚本（shell 补全时就是这么调的）。
+
+能补什么：
+
+| 位置 | 补全内容 |
+|---|---|
+| 任意 `-` 开头 | 全部选项名（长短形式都补） |
+| `--print-completion` 之后 | 五个 shell 名 |
+| `path` 位置参数 | 文件名 |
+| `-o/--output` 之后 | 文件名 |
+| `-r/--receive`、`-i/--info` 之后 | 不补 |
+
+取件码不补是刻意的：要在每次 Tab 时拉起一个 Python 进程去读本地历史，约 80 ms，手感代价明显大于收益。
+
+### 9.1 一次性试用
+
+```bash
+eval "$(met-share --print-completion bash)"
+eval "$(met-share --print-completion zsh)"
+```
+
+只影响当前 shell，关掉即失效，适合先看看补什么。
+
+zsh 必须用 `eval` 或落到 `fpath`，**`source <(met-share --print-completion zsh)` 不会注册**：生成的脚本只在 `$zsh_eval_context[-1] == eval`（或位于 `fpath` 被 autoload）时走 `compdef`，其余情况它假定自己被 `_met-share` 名字 autoload，只定义函数不登记。
+
+### 9.2 持久安装
+
+```bash
+# bash：脚本自己就提示这个位置，写进 ~/.bashrc 即可
+mkdir -p ~/.local/share/bash_completion
+met-share --print-completion bash > ~/.local/share/bash_completion/met-share
+echo 'source ~/.local/share/bash_completion/met-share' >> ~/.bashrc
+
+# zsh
+mkdir -p ~/.local/share/zsh_completion
+met-share --print-completion zsh > ~/.local/share/zsh_completion/_met-share
+echo 'fpath=(~/.local/share/zsh_completion $fpath)' >> ~/.zshrc
+echo 'autoload -Uz compinit && compinit' >> ~/.zshrc   # 已有 compinit 就别重复加
+
+# fish：路径是约定，不需要再 source
+mkdir -p ~/.config/fish/completions
+met-share --print-completion fish > ~/.config/fish/completions/met-share.fish
+
+# tcsh
+mkdir -p ~/.local/share/tcsh_completion
+met-share --print-completion tcsh > ~/.local/share/tcsh_completion/met-share
+echo 'source ~/.local/share/tcsh_completion/met-share' >> ~/.cshrc
+
+# powershell
+mkdir -p ~/.config/powershell/completions
+met-share --print-completion powershell > ~/.config/powershell/completions/met-share.ps1
+# 然后在 $PROFILE 里加一行： . ~/.config/powershell/completions/met-share.ps1
+```
+
+升级 met-share 后**不需要重新生成**：脚本里是选项名与 help 文本的静态表，shell 在 Tab 时读的是文件；`--help` 里新增的选项要等下次重新生成才补得上。想永远跟手，用上面的 `eval "$(met-share --print-completion bash)"` 形式——每次起 shell 都重新生成一份，代价是启动时多一次进程（约 80 ms）。
+
+## 10. 与 SDK 的关系
 
 CLI 直接构造 `MetShare`，**不走 `_sync` 同步门面**：门面的共享实例硬绑默认站点，而 CLI 必须尊重 `--base-url`；一次性进程也没有连接池可复用。
 
 因此 `progress` 回调在 CLI 里是普通的同步函数，运行在 `asyncio.run` 的 loop 线程上——CLI 是单线程的，这一点与 SDK 文档中"回调在 loop 线程"的警告并不冲突。
 
-## 10. 测试
+## 11. 测试
 
 ```bash
-uv run pytest tests/test_cli.py tests/test_history.py -v
+uv run pytest tests/test_cli.py tests/test_history.py tests/test_completion.py -v
 ```
 
 覆盖：五种模式的推断与冲突、输出项默认与顺序、`-e` 后缀换算、接收的三种落地、`-O` 撞文件、`--history` 格式与 200 条上限、历史写入失败降级、退出码、stdin 是终端时的提示与照常读取。
 
+`tests/test_completion.py` 单独守补全：五种 shell 都能出脚本、未知 shell 是用法错误、脚本里出现**每一个** option string（防漂移）、`path`/`-o` 挂上了文件名补全、`bash -n` 语法通过，以及在 `tmp_path` 里 `source` 后手工驱动 `_shtab_met_share` 断言真实补全结果。
+
 全部用 `tests/fake_clipbox.py`（`httpx2.MockTransport`），不联网。真实站点由 `MET_SHARE_LIVE=1` 的 live 测试单独覆盖。
+
