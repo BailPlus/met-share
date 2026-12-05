@@ -12,7 +12,7 @@ met-share report.pdf
 
 # 不想要网页，只想拷命令给对面
 met-share report.pdf --curl
-# curl -fL -o 'report.pdf' 'https://box.mett.top:444/api/file/<sha1>/report.pdf?code=74219&id=33'
+# curl -fL -o 'report.pdf' 'https://box.mett.top/api/file/<sha1>/report.pdf?code=74219&id=33'
 
 # 传一段文字（从标准输入读，没有路径就是文本模式）
 echo "构建号 20261111" | met-share
@@ -101,7 +101,7 @@ met-share report.pdf --code --url | sed -n 2p     # 只取 URL
 | `-e VAL` | 有效期。裸数字按秒；也可写 `1s` `2m` `3h` `4d`。`0` 同样表示服务端默认（当前 86400 秒 = 1 天） |
 | `-o PATH` | 接收落地路径 |
 | `-O` | 用**服务器给出的**文件名落到当前目录 |
-| `--base-url` | 站点地址，默认 `https://box.mett.top:444` |
+| `--base-url` | 站点地址，默认 `https://box.mett.top` |
 | `--print-completion SHELL` | 打印补全脚本并退出，见 [9. 自动补全](#9-自动补全) |
 
 `-c`/`-e` 按服务端限制在本地先挡一遍（越界 → 退出码 2），不做其它本地校验：文本长度、URL 合法性、文件大小都交给服务端，避免两套规则漂移。

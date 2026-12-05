@@ -23,7 +23,7 @@ from typing import BinaryIO
 
 import httpx2 as httpx
 
-BASE = "https://box.mett.top:444"
+BASE = "https://box.mett.top"
 SHA1_BLOCK = 4 * 1024 * 1024
 
 

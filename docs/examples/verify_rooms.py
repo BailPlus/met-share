@@ -24,8 +24,8 @@ import httpx2 as httpx
 from httpx2.websockets import WebSocketClient
 from minimal_upload import upload
 
-BASE = "https://box.mett.top:444"
-WS_BASE = "wss://box.mett.top:444"
+BASE = "https://box.mett.top"
+WS_BASE = "wss://box.mett.top"
 IDENTITY = {"device": "Desktop", "os": "Linux", "browser": "Python"}
 
 

@@ -45,7 +45,7 @@ from ._stream import DownloadStream, emit_progress
 
 __all__ = ["DEFAULT_BASE", "MetShare"]
 
-DEFAULT_BASE = "https://box.mett.top:444"
+DEFAULT_BASE = "https://box.mett.top"
 
 _UPLOAD_PROGRESS_MIN_BYTES = 1024 * 1024
 
