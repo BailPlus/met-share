@@ -18,7 +18,7 @@ $ met-share -r 74219 -O
 
 | 项 | 地址 | 说明 |
 |---|---|---|
-| 官方服务器 | <https://box.mett.top> | `DEFAULT_BASE`；SDK 默认站点、CLI 的 `--base-url` 默认值 |
+| 官方服务器 | <https://box.d.mett.top:444> | `DEFAULT_BASE`；SDK 默认站点、CLI 的 `--base-url` 默认值 |
 | 上游源码仓库 | <https://github.com/MeTerminator/ClipBox> | ClipBox 本体（Go + Gin + GORM + Vue 3，MIT），协议事实的唯一依据 |
 
 协议细节（分片大小、秒传标记、扣次规则、错误码语义）全部来自阅读上游源码与实测，
@@ -133,7 +133,7 @@ $ met-share --help
   -O, --remote-name     用服务器给出的文件名写到当前目录（仅文件类型的取件码）
   -i, --info CODE       显示取件码的元信息（不扣次）
   --history             列出本地记录的取件码
-  --base-url URL        站点地址，默认 https://box.mett.top
+  --base-url URL        站点地址，默认 https://box.d.mett.top:444
   --print-completion {bash,zsh,tcsh,fish,powershell}
                         打印指定 shell 的补全脚本并退出
   --version             显示版本号并退出
@@ -154,7 +154,7 @@ $ met-share --help
 | `-o, --output PATH` | 仅接收 | 与 `-O` 互斥 |
 | `-O, --remote-name` | 仅接收 | 与 `-o` 互斥；对文本/链接码是用法错误 |
 | `-i, --info CODE` | 信息 | 不扣次 |
-| `--base-url URL` | 全部 | 默认 `https://box.mett.top` |
+| `--base-url URL` | 全部 | 默认 `https://box.d.mett.top:444` |
 | `--print-completion SHELL` | 全部（解析阶段即退出） | 打印补全脚本，见[自动补全](#自动补全) |
 
 在某个模式下无意义的选项是**硬错误**（退出码 2），不是静默忽略 ——
@@ -280,7 +280,7 @@ met-share --print-completion fish > ~/.config/fish/completions/met-share.fish
 class MetShare:
     def __init__(
         self,
-        base_url: str = "https://box.mett.top",
+        base_url: str = "https://box.d.mett.top:444",
         *,
         timeout: float = 30.0,
         verify: bool | str | ssl.SSLContext = True,
@@ -518,7 +518,7 @@ ty check src/ tests/                 # 类型检查（需 VIRTUAL_ENV 指向本�
 live 测试**会真实产生取件码并消耗站点资源**，默认跳过，不进 CI：
 
 ```bash
-MET_SHARE_LIVE=1 MET_SHARE_BASE=https://box.mett.top uv run pytest -m live -v
+MET_SHARE_LIVE=1 MET_SHARE_BASE=https://box.d.mett.top:444 uv run pytest -m live -v
 ```
 
 ## 文档

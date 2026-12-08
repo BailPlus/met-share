@@ -5,7 +5,7 @@ real accesses, so they must never run in CI.
 
 Run with::
 
-    MET_SHARE_LIVE=1 MET_SHARE_BASE=https://box.mett.top \\
+    MET_SHARE_LIVE=1 MET_SHARE_BASE=https://box.d.mett.top:444 \\
         uv run pytest -m live -v
 """
 
@@ -27,7 +27,7 @@ pytestmark = [
     ),
 ]
 
-BASE = os.environ.get("MET_SHARE_BASE", "https://box.mett.top")
+BASE = os.environ.get("MET_SHARE_BASE", "https://box.d.mett.top:444")
 
 
 @pytest.fixture

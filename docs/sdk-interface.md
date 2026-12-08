@@ -26,7 +26,7 @@ from met_share import MetShare
 import asyncio
 
 async def main() -> None:
-    async with MetShare("https://box.mett.top") as ms:
+    async with MetShare("https://box.d.mett.top:444") as ms:
         clip = await ms.send_file("report.pdf", count=50, expire=3600)
         print(clip.code, clip.pickup_url)
 
@@ -69,7 +69,7 @@ print(clip.code)
 class MetShare:
     def __init__(
         self,
-        base_url: str = "https://box.mett.top",
+        base_url: str = "https://box.d.mett.top:444",
         *,
         timeout: float = 30.0,
         verify: bool | str | ssl.SSLContext = True,
@@ -413,7 +413,7 @@ data = await ms.read(code)
 `tests/test_live.py`，`@pytest.mark.live`，默认跳过，需 `MET_SHARE_LIVE=1`。
 
 ```bash
-MET_SHARE_LIVE=1 MET_SHARE_BASE=https://box.mett.top uv run pytest -m live -v
+MET_SHARE_LIVE=1 MET_SHARE_BASE=https://box.d.mett.top:444 uv run pytest -m live -v
 ```
 
 **会真实产生取件码并消耗站点资源**，不进 CI。已在官方实例上跑通 9 项（含跨 4 MiB 边界的多分片往返、秒传、文本/链接、原子落地、扣次断言）。

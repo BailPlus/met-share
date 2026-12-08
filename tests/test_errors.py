@@ -151,9 +151,9 @@ async def test_non_json_success_body_raises() -> None:
 def test_default_base_points_at_the_public_instance() -> None:
     from met_share import DEFAULT_BASE
 
-    assert DEFAULT_BASE == "https://box.mett.top"
+    assert DEFAULT_BASE == "https://box.d.mett.top:444"
     client = MetShare()
-    assert client.base_url.startswith("https://box.mett.top")
+    assert client.base_url.startswith("https://box.d.mett.top:444")
 
 
 @pytest.mark.parametrize("bad", ["", "not-a-url", "/relative/only"])
