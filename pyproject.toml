@@ -1,6 +1,6 @@
 [project]
 name = "met-share"
-version = "1.0.3"
+version = "1.0.4"
 description = "ClipBox 的 Python SDK 与 CLI：分片并发上传、秒传、断点续传、流式下载，错误自动恢复"
 readme = "README.md"
 license = "MIT"
